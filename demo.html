@@ -1,0 +1,347 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Custom File Upload</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            padding: 30px;
+            background: #f5f7fa;
+        }
+
+        .upload-container {
+            max-width: 450px;
+            margin: 30px auto;
+            padding: 25px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        }
+
+        h3 {
+            margin-top: 0;
+            color: #333;
+        }
+
+        .upload-area {
+            border: 2px dashed #1764a5;
+            border-radius: 8px;
+            padding: 30px 15px;
+            text-align: center;
+        }
+
+        .upload-button {
+            background: #1764a5;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        .upload-button:hover {
+            background: #104d80;
+        }
+
+        .dropdown {
+            position: relative;
+            display: inline-block;
+        }
+
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            bottom: calc(100% + 5px);
+            left: 0;
+            width: 210px;
+            background: white;
+            border-radius: 7px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.18);
+            overflow: hidden;
+            z-index: 10;
+        }
+
+        .dropdown-menu.show {
+            display: block;
+        }
+
+        .dropdown-menu button {
+            display: block;
+            width: 100%;
+            padding: 14px 16px;
+            border: none;
+            border-bottom: 1px solid #eee;
+            background: white;
+            text-align: left;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .dropdown-menu button:hover {
+            background: #eef5fc;
+        }
+
+        .file-info {
+            margin-top: 20px;
+            display: none;
+            color: #333;
+            overflow-wrap: anywhere;
+        }
+
+        .file-info img {
+            display: block;
+            max-width: 100%;
+            max-height: 220px;
+            margin-top: 12px;
+            border-radius: 6px;
+        }
+
+        .remove-button {
+            margin-top: 10px;
+            padding: 8px 15px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="upload-container">
+
+    <h3>Upload Driver License</h3>
+
+    <div class="upload-area">
+
+        <p>Select an image or document</p>
+
+        <div class="dropdown">
+
+            <button
+                type="button"
+                class="upload-button"
+                id="uploadButton">
+                Choose Files ▼
+            </button>
+
+            <div class="dropdown-menu" id="uploadMenu">
+
+                <button type="button" data-option="file">
+                    📁 Choose File
+                </button>
+
+                <button type="button" data-option="library">
+                    🖼️ Photo Library
+                </button>
+
+                <button type="button" data-option="camera">
+                    📷 Take Photo
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- One common file input -->
+    <input
+        type="file"
+        id="commonFileInput"
+        hidden
+    >
+
+    <!-- Selected file information -->
+    <div class="file-info" id="fileInfo">
+
+        <strong>Selected File:</strong>
+        <span id="fileName"></span>
+
+        <img id="imagePreview" alt="Selected image preview"
+             style="display:none;">
+
+        <button
+            type="button"
+            class="remove-button"
+            id="removeFile">
+            Remove File
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+    const fileInput = document.getElementById("commonFileInput");
+
+    const uploadButton = document.getElementById("uploadButton");
+
+    const uploadMenu = document.getElementById("uploadMenu");
+
+    const fileInfo = document.getElementById("fileInfo");
+
+    const fileName = document.getElementById("fileName");
+
+    const imagePreview = document.getElementById("imagePreview");
+
+    const removeFileButton = document.getElementById("removeFile");
+
+    let previewUrl = null;
+
+    // Show / hide custom dropdown
+    uploadButton.addEventListener("click", function () {
+
+        uploadMenu.classList.toggle("show");
+
+    });
+
+    // Handle dropdown option selection
+    uploadMenu.addEventListener("click", function (event) {
+
+        const option = event.target.closest("[data-option]");
+
+        if (!option) return;
+
+        const selectedOption = option.dataset.option;
+
+        // Reset previous attributes
+        fileInput.removeAttribute("accept");
+        fileInput.removeAttribute("capture");
+
+        // Configure the same input based on selection
+        switch (selectedOption) {
+
+            case "file":
+
+                // Open general file chooser
+                break;
+
+            case "library":
+
+                // Request image selection
+                fileInput.setAttribute("accept", "image/*");
+                break;
+
+            case "camera":
+
+                // Request rear camera
+                fileInput.setAttribute("accept", "image/*");
+                fileInput.setAttribute("capture", "environment");
+                break;
+
+        }
+
+        // Close dropdown
+        uploadMenu.classList.remove("show");
+
+        // Allow selecting the same file again
+        fileInput.value = "";
+
+        // Open native file chooser / camera interface
+        fileInput.click();
+
+    });
+
+    // Handle selected file
+    fileInput.addEventListener("change", function () {
+
+        const file = this.files[0];
+
+        if (!file) return;
+
+        // Example file validation
+        const allowedTypes = [
+            "image/png",
+            "image/jpeg",
+            "application/pdf"
+        ];
+
+        if (!allowedTypes.includes(file.type)) {
+
+            alert("Please select a PNG, JPG, JPEG or PDF file.");
+
+            this.value = "";
+            return;
+
+        }
+
+        // Display selected filename
+        fileName.textContent = file.name;
+
+        fileInfo.style.display = "block";
+
+        // Clear previous preview
+        if (previewUrl) {
+            URL.revokeObjectURL(previewUrl);
+            previewUrl = null;
+        }
+
+        // Display image preview
+        if (file.type.startsWith("image/")) {
+
+            previewUrl = URL.createObjectURL(file);
+
+            imagePreview.src = previewUrl;
+            imagePreview.style.display = "block";
+
+        } else {
+
+            imagePreview.removeAttribute("src");
+            imagePreview.style.display = "none";
+
+        }
+
+        console.log("Selected file:", file);
+
+        // The selected file is available in:
+        // fileInput.files[0]
+
+        // Continue with your existing upload logic here.
+
+    });
+
+    // Remove selected file
+    removeFileButton.addEventListener("click", function () {
+
+        fileInput.value = "";
+
+        if (previewUrl) {
+            URL.revokeObjectURL(previewUrl);
+            previewUrl = null;
+        }
+
+        imagePreview.removeAttribute("src");
+        imagePreview.style.display = "none";
+
+        fileInfo.style.display = "none";
+
+    });
+
+    // Close dropdown when clicking outside
+    document.addEventListener("click", function (event) {
+
+        if (!event.target.closest(".dropdown")) {
+
+            uploadMenu.classList.remove("show");
+
+        }
+
+    });
+
+</script>
+
+</body>
+</html>
